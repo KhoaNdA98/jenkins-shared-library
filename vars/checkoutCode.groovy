@@ -16,6 +16,18 @@ def call(Map config) {
     echo "Checking out ${config.repo} (branch: ${branch})"
     
     try {
+        def checkoutExtensions = [[$class: 'CleanBeforeCheckout']]
+        if (config.shallowClone != false) {
+            checkoutExtensions << [
+                $class: 'CloneOption',
+                shallow: true,
+                depth: 1,
+                noTags: true,
+                reference: '',
+                timeout: 10
+            ]
+        }
+
         // Method 1: SSH Key (RECOMMENDED - fastest & most secure)
         if (config.useSSH == true) {
             def sshRepo = convertToSSH(config.repo)
@@ -25,7 +37,7 @@ def call(Map config) {
                 $class: 'GitSCM',
                 branches: [[name: "*/${branch}"]],
                 doGenerateSubmoduleConfigurations: false,
-                extensions: [[$class: 'CleanBeforeCheckout']],
+                extensions: checkoutExtensions,
                 userRemoteConfigs: [[
                     url: sshRepo,
                     credentialsId: credentialsId  // Should be SSH key credential
@@ -53,7 +65,7 @@ def call(Map config) {
                     $class: 'GitSCM',
                     branches: [[name: "*/${branch}"]],
                     doGenerateSubmoduleConfigurations: false,
-                    extensions: [[$class: 'CleanBeforeCheckout']],
+                    extensions: checkoutExtensions,
                     userRemoteConfigs: [[url: authenticatedUrl]]
                 ])
             }
@@ -66,7 +78,7 @@ def call(Map config) {
                 $class: 'GitSCM',
                 branches: [[name: "*/${branch}"]],
                 doGenerateSubmoduleConfigurations: false,
-                extensions: [[$class: 'CleanBeforeCheckout']],
+                extensions: checkoutExtensions,
                 userRemoteConfigs: [[url: config.repo]]
             ])
         }

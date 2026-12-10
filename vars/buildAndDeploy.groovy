@@ -249,7 +249,7 @@ def call(Map config) {
             stage('Build Image') {
                 steps {
                     script {
-                        dockerBuild(config, pipelineConfig)
+                        dockerBuild(config, pipelineConfig, envConfig)
                     }
                 }
             }
@@ -326,12 +326,15 @@ def buildPipelineConfig(Map config, def envConfig) {
     
     def registry = config.registry ?: envConfig.registry
     def fullImageName = "${registry}/${imageName}:${version}"
+    def deploymentType = config.deploymentType ?: 'kubernetes'
+    def useDirectPush = (config.directPush != false) && !(deploymentType in ['docker', 'docker-compose']) && (config.skipPush != true)
     
     return [
         version: version,
         imageName: imageName,
         fullImageName: fullImageName,
-        registry: registry
+        registry: registry,
+        useDirectPush: useDirectPush
     ]
 }
 

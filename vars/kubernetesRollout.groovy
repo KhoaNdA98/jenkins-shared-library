@@ -43,9 +43,17 @@ def call(Map config, Map pipelineConfig, def envConfig) {
             }
         }
         
+        def containerName = config.containerName ?: config.appName
+        def currentImage = ''
+        if (config.setImage != false) {
+            currentImage = sh(
+                script: """${kubectlCmd} get deployment ${deployment} -n ${namespace} -o jsonpath='{.spec.template.spec.containers[?(@.name=="${containerName}")].image}' 2>/dev/null || true""",
+                returnStdout: true
+            ).trim()
+        }
+
         // Update image if setImage is enabled
         if (config.setImage != false) {
-            def containerName = config.containerName ?: config.appName
             echo "Updating container image: ${containerName} -> ${pipelineConfig.fullImageName}"
             sh """
                 ${kubectlCmd} set image deployment/${deployment} \
@@ -54,9 +62,13 @@ def call(Map config, Map pipelineConfig, def envConfig) {
             """
         }
         
-        // Rollout restart
-        echo "Restarting deployment..."
-        sh "${kubectlCmd} rollout restart deployment/${deployment} -n ${namespace}"
+        // Skip redundant rollout restart when image tag changed (kubectl set image already triggers a new ReplicaSet rollout)
+        if (config.forceRestart == true || !currentImage || currentImage == pipelineConfig.fullImageName) {
+            echo "Restarting deployment..."
+            sh "${kubectlCmd} rollout restart deployment/${deployment} -n ${namespace}"
+        } else {
+            echo "⏭️ Skipping redundant rollout restart (image updated: ${currentImage} -> ${pipelineConfig.fullImageName})"
+        }
         
         // Wait for rollout to complete if configured
         if (config.waitForRollout != false) {
