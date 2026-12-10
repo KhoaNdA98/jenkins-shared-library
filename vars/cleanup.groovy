@@ -18,7 +18,7 @@ def call(Map config, Map pipelineConfig, def envConfig) {
         }
         
         // Remove local image if cleanup is enabled
-        if (envConfig.cleanupImages || config.cleanupImages) {
+        if (!pipelineConfig.useDirectPush && (envConfig.cleanupImages || config.cleanupImages)) {
             sh "docker rmi ${pipelineConfig.fullImageName} || true"
             echo "Removed local image"
             

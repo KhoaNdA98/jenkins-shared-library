@@ -7,6 +7,11 @@
  * @param envConfig Environment configuration
  */
 def call(Map config, Map pipelineConfig, def envConfig) {
+    if (pipelineConfig.useDirectPush == true) {
+        echo "✅ Image already pushed directly during Build Image stage via buildx --push: ${pipelineConfig.fullImageName}"
+        return
+    }
+
     echo "Pushing image to registry: ${pipelineConfig.registry}"
     
     def registryHandler = new org.pipeline.registries.RegistryHandler()
